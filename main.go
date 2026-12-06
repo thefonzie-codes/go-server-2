@@ -18,7 +18,7 @@ func main() {
 		Addr:    ":8080",
 	}
 
-	mux.Handle("/app", http.StripPrefix("/app/", http.FileServer(http.Dir("."))))
+	mux.Handle("/app/", http.StripPrefix("/app/", http.FileServer(http.Dir("."))))
 	mux.HandleFunc("/healthz", getHealthz)
 	// mux.Handle("/api", http.FileServer(http.Dir(".")))
 	log.Println("Starting Server on :8080")
