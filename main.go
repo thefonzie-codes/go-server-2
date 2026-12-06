@@ -21,8 +21,9 @@ func main() {
 	var config apiConfig
 	config.fileserverHits.Store(0)
 
-	mux.Handle("/app/", config.middlewareMetricsInc(http.StripPrefix("/app/", http.FileServer(http.Dir(".")))))
 	mux.HandleFunc("/healthz", getHealthz)
+	mux.Handle("/app/", config.middlewareMetricsInc(http.StripPrefix("/app/", http.FileServer(http.Dir(".")))))
+	mux.HandleFunc("/reset", config.resetHandler)	
 
 	log.Println("Starting Server on :8080")
 	log.Fatal(server.ListenAndServe())
@@ -39,4 +40,9 @@ func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
 		cfg.fileserverHits.Add(1)
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (cfg *apiConfig) resetHandler(w. http.ResponseWriter, _ http.Request) {
+	cfg.fileserverHits.Store(0)
+	w.WriteHeader(http.StatusOK)
 }
