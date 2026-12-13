@@ -22,10 +22,10 @@ func main() {
 	var config apiConfig
 	config.fileserverHits.Store(0)
 
-	mux.HandleFunc("/healthz", getHealthz)
 	mux.Handle("/app/", config.middlewareMetricsInc(http.StripPrefix("/app/", http.FileServer(http.Dir(".")))))
-	mux.HandleFunc("/reset", config.resetHandler)
-	mux.HandleFunc("/metrics", config.metricsHandler)
+	mux.HandleFunc("/api/healthz", getHealthz)
+	mux.HandleFunc("/api/reset", config.resetHandler)
+	mux.HandleFunc("/api/metrics", config.metricsHandler)
 
 	log.Println("Starting Server on :8080")
 	log.Fatal(server.ListenAndServe())
