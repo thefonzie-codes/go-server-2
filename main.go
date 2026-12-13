@@ -22,10 +22,15 @@ func main() {
 	var config apiConfig
 	config.fileserverHits.Store(0)
 
-	mux.Handle("/app/", config.middlewareMetricsInc(http.StripPrefix("/app/", http.FileServer(http.Dir(".")))))
-	mux.HandleFunc("/api/healthz", getHealthz)
-	mux.HandleFunc("/api/reset", config.resetHandler)
-	mux.HandleFunc("/api/metrics", config.metricsHandler)
+	// app
+	mux.Handle("GET /app/", config.middlewareMetricsInc(http.StripPrefix("/app/", http.FileServer(http.Dir(".")))))
+
+	// api
+	mux.HandleFunc("GET /api/healthz", getHealthz)
+
+	// admin
+	mux.HandleFunc("POST /admin/reset", config.resetHandler)
+	mux.HandleFunc("GET /admin/metrics", config.metricsHandler)
 
 	log.Println("Starting Server on :8080")
 	log.Fatal(server.ListenAndServe())
@@ -52,8 +57,14 @@ func (cfg *apiConfig) resetHandler(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (cfg *apiConfig) metricsHandler(w http.ResponseWriter, req *http.Request) {
-	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
+	htmlstring := fmt.Sprintf(`<html>
+		<body>
+		<h1>Welcome, Chirpy Admin</h1>
+		<p>Chirpy has been visited %d times!</p>
+		</body>
+		</html>`, cfg.fileserverHits.Load())
+
+	w.Header().Add("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, "Hits: %d", cfg.fileserverHits.Load())
-	log.Printf("Hits: %d", cfg.fileserverHits.Load())
+	w.Write([]byte(htmlstring))
 }
