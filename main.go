@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -27,6 +28,7 @@ func main() {
 
 	// api
 	mux.HandleFunc("GET /api/healthz", getHealthz)
+	mux.HandleFunc("POST /api/validate_chirp", config.validateChirpHandler)
 
 	// admin
 	mux.HandleFunc("POST /admin/reset", config.resetHandler)
@@ -68,3 +70,52 @@ func (cfg *apiConfig) metricsHandler(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(htmlstring))
 }
+
+func (cfg *apiConfig) validateChirpHandler(w http.ResponseWriter, req *http.Request) {
+	type chirp struct {
+		Body string `json:"body"`
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	chirpBody := chirp{}
+	err := decoder.Decode(&chirpBody)
+	if err != nil {
+		log.Printf("Error decoding chirp body: %s", err)
+		w.WriteHeader(500)
+		return
+	}
+	log.Printf("chirpBody: %#v", chirpBody.Body)
+	log.Printf("chirpBody: %#v", len(chirpBody.Body))
+
+	if len(chirpBody.Body) > 140 {
+		log.Print("Chirps cannot be longer than 140 chars.")
+		w.WriteHeader(400)
+		w.Write([]byte("Your chirp too long bruh"))
+		return
+	}
+
+	type returnChirp struct {
+		Valid bool `json:"valid"`
+	}
+
+	respBody := returnChirp{
+		Valid: true,
+	}
+
+	resp, err := json.Marshal(respBody)
+	if err != nil {
+		log.Printf("Error marshalling JSON: %s", err)
+		w.WriteHeader(500)
+		return
+	}
+
+	log.Printf("response: %#v", respBody)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(resp)
+}
+
+// func respondWithError(w http.ResponseWriter, code int, msg string) {
+// 	http.Error(w, msg, code)
+// }
+// func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {}
