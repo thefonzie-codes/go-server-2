@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"sync/atomic"
 )
 
@@ -106,12 +107,16 @@ func (cfg *apiConfig) validateChirpHandler(w http.ResponseWriter, req *http.Requ
 		return
 	}
 
+	filteredChirp := filterProfanity(chirpBody.Body)
+
 	type returnChirp struct {
-		Valid bool `json:"valid"`
+		Valid       bool   `json:"valid"`
+		CleanedBody string `json:"cleaned_body"`
 	}
 
 	respBody := returnChirp{
-		Valid: true,
+		Valid:       true,
+		CleanedBody: filteredChirp,
 	}
 
 	resp, err := json.Marshal(respBody)
@@ -129,6 +134,23 @@ func (cfg *apiConfig) validateChirpHandler(w http.ResponseWriter, req *http.Requ
 		w.WriteHeader(500)
 		log.Printf("Error in writing to ResponseWriter: %s", err)
 	}
+}
+
+func filterProfanity(chirp string) (cleanChirp string) {
+	// let me have fun ok
+	nonoWords := []string{"kerfuffle", "sharbert", "fornax"}
+	final := strings.Split(chirp, " ")
+	splitString := strings.Split(strings.ToLower(chirp), " ")
+
+	for _, nono := range nonoWords {
+		for i, word := range splitString {
+			if nono == word {
+				final[i] = "****"
+			}
+		}
+	}
+
+	return strings.Join(final, " ")
 }
 
 // func respondWithError(w http.ResponseWriter, code int, msg string) {
