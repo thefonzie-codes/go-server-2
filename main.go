@@ -41,7 +41,11 @@ func main() {
 func getHealthz(w http.ResponseWriter, req *http.Request) {
 	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
+	_, err := w.Write([]byte("OK"))
+	if err != nil {
+		w.WriteHeader(500)
+		log.Printf("Error in writing to ResponseWriter: %s", err)
+	}
 }
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
@@ -68,7 +72,11 @@ func (cfg *apiConfig) metricsHandler(w http.ResponseWriter, req *http.Request) {
 
 	w.Header().Add("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(htmlstring))
+	_, err := w.Write([]byte(htmlstring))
+	if err != nil {
+		w.WriteHeader(500)
+		log.Printf("Error in writing to ResponseWriter: %s", err)
+	}
 }
 
 func (cfg *apiConfig) validateChirpHandler(w http.ResponseWriter, req *http.Request) {
@@ -90,7 +98,11 @@ func (cfg *apiConfig) validateChirpHandler(w http.ResponseWriter, req *http.Requ
 	if len(chirpBody.Body) > 140 {
 		log.Print("Chirps cannot be longer than 140 chars.")
 		w.WriteHeader(400)
-		w.Write([]byte("Your chirp too long bruh"))
+		_, err := w.Write([]byte("Your chirp too long bruh"))
+		if err != nil {
+			w.WriteHeader(500)
+			log.Printf("Error in writing to ResponseWriter: %s", err)
+		}
 		return
 	}
 
@@ -112,7 +124,11 @@ func (cfg *apiConfig) validateChirpHandler(w http.ResponseWriter, req *http.Requ
 	log.Printf("response: %#v", respBody)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write(resp)
+	_, err = w.Write(resp)
+	if err != nil {
+		w.WriteHeader(500)
+		log.Printf("Error in writing to ResponseWriter: %s", err)
+	}
 }
 
 // func respondWithError(w http.ResponseWriter, code int, msg string) {
